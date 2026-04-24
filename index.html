@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<title>Checkbook & Bills Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:#0f172a;color:#fff;padding:18px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:24px}header p{margin:5px 0 0;color:#cbd5e1}
+main{max-width:1000px;margin:auto;padding:14px 14px 60px}.card{background:#fff;border-radius:14px;padding:15px;margin-bottom:14px;box-shadow:0 2px 9px #0002}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:750px){.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:1fr 1fr 1fr}.four{grid-template-columns:1fr 1fr 1fr 1fr}}
+label{display:block;margin-top:11px;font-weight:bold}input,select,textarea,button{width:100%;padding:12px;margin-top:6px;border-radius:10px;border:1px solid #cbd5e1;font-size:16px;background:#fff}
+button{background:#0f172a;color:#fff;border:none;font-weight:bold;cursor:pointer;margin-top:12px}.secondary{background:#475569}.green{background:#15803d}.blue{background:#1d4ed8}.red{background:#b91c1c}
+.summary{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:750px){.summary{grid-template-columns:repeat(4,1fr)}}
+.stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px}.stat .label{color:#64748b;font-size:13px}.stat .value{font-size:22px;font-weight:bold;margin-top:4px}
+.positive{color:#15803d}.negative{color:#b91c1c}.item{border-top:1px solid #e2e8f0;margin-top:12px;padding-top:12px}
+.pill{display:inline-block;border-radius:999px;padding:4px 9px;font-size:13px;font-weight:bold;background:#e2e8f0;margin-bottom:6px}
+.paid,.deposit{background:#dcfce7;color:#166534}.unpaid,.withdrawal{background:#fee2e2;color:#991b1b}.transfer{background:#dbeafe;color:#1e40af}
+.status{background:#ecfdf5;border:1px solid #10b981;border-radius:10px;padding:10px;margin-top:12px;font-size:14px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.tabs button{margin-top:0}.active-tab{background:#1d4ed8}.hidden{display:none}.small{color:#64748b;font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>Checkbook & Bills Tracker</h1><p>Balance your account, track spending, deposits, and bills</p></header>
+<main>
+<div class="card">
+<div class="tabs"><button type="button" id="tabCheckbook" class="active-tab">Checkbook</button><button type="button" id="tabBills">Bills</button></div>
+<div class="summary">
+<div class="stat"><div class="label">Current Balance</div><div class="value" id="currentBalance">$0.00</div></div>
+<div class="stat"><div class="label">Total Deposits</div><div class="value positive" id="totalDeposits">$0.00</div></div>
+<div class="stat"><div class="label">Total Spending</div><div class="value negative" id="totalSpending">$0.00</div></div>
+<div class="stat"><div class="label">Unpaid Bills</div><div class="value negative" id="unpaidBills">$0.00</div></div>
+</div></div>
+
+<section id="checkbookSection">
+<div class="card">
+<h2 id="transactionTitle">Add Transaction</h2><input type="hidden" id="transactionEditIndex">
+<div class="grid three"><div><label>Date</label><input type="date" id="transactionDate"></div><div><label>Type</label><select id="transactionType"><option value="Deposit">Deposit</option><option value="Spending">Spending</option><option value="Transfer">Transfer</option></select></div><div><label>Amount</label><input type="number" id="transactionAmount" step="0.01" placeholder="0.00"></div></div>
+<div class="grid two"><div><label>Payee / Description</label><input id="transactionPayee" placeholder="Example: Walmart, Payroll, Rent"></div><div><label>Category</label><select id="transactionCategory"><option value="Income">Income</option><option value="Food">Food</option><option value="Gas">Gas</option><option value="Rent/Mortgage">Rent/Mortgage</option><option value="Utilities">Utilities</option><option value="Car">Car</option><option value="Insurance">Insurance</option><option value="Credit Card">Credit Card</option><option value="Shopping">Shopping</option><option value="Medical">Medical</option><option value="Entertainment">Entertainment</option><option value="Savings">Savings</option><option value="Other">Other</option></select></div></div>
+<label>Notes</label><textarea id="transactionNotes" rows="2"></textarea>
+<button type="button" id="saveTransactionBtn">Save Transaction</button><button type="button" class="secondary" id="clearTransactionBtn">Clear Transaction Form</button><div class="status" id="transactionStatus">Ready.</div>
+</div>
+<div class="card"><h2>Search Transactions</h2><input id="transactionSearch" placeholder="Search by payee, category, amount, or notes"></div>
+<div class="card"><h2>Transactions</h2><div id="transactionsList"></div></div>
+</section>
+
+<section id="billsSection" class="hidden">
+<div class="card">
+<h2 id="billTitle">Add Bill</h2><input type="hidden" id="billEditIndex">
+<div class="grid three"><div><label>Bill Name</label><input id="billName" placeholder="Example: Rent, Power, Car Payment"></div><div><label>Amount Due</label><input type="number" id="billAmount" step="0.01" placeholder="0.00"></div><div><label>Due Date</label><input type="date" id="billDueDate"></div></div>
+<div class="grid three"><div><label>Frequency</label><select id="billFrequency"><option value="Monthly">Monthly</option><option value="Weekly">Weekly</option><option value="Biweekly">Biweekly</option><option value="Yearly">Yearly</option><option value="One-time">One-time</option></select></div><div><label>Status</label><select id="billStatus"><option value="Unpaid">Unpaid</option><option value="Paid">Paid</option></select></div><div><label>Auto Pay?</label><select id="billAutoPay"><option value="No">No</option><option value="Yes">Yes</option></select></div></div>
+<label>Notes</label><textarea id="billNotes" rows="2"></textarea>
+<button type="button" id="saveBillBtn">Save Bill</button><button type="button" class="secondary" id="clearBillBtn">Clear Bill Form</button><div class="status" id="billStatusMessage">Ready.</div>
+</div>
+<div class="card"><h2>Search Bills</h2><input id="billSearch" placeholder="Search bills by name, amount, status, or notes"></div>
+<div class="card"><h2>Bills</h2><div id="billsList"></div></div>
+</section>
+
+<div class="card"><h2>Backup / Transfer</h2><div class="grid two"><button type="button" id="exportBtn">Export Backup</button><button type="button" class="secondary" id="printBtn">Print / Save PDF</button></div><label>Import Backup File</label><input type="file" id="importFile" accept=".json"><p class="small">Use Export Backup before switching phones, clearing browser history, or moving to another device.</p></div>
+</main>
+
+<script>
+(function(){
+var transactions=[],bills=[],storageKey="checkbookBillsTrackerV1";
+function el(id){return document.getElementById(id)}
+function money(num){num=Number(num||0);return num.toLocaleString("en-US",{style:"currency",currency:"USD"})}
+function safe(text){return String(text||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")}
+function today(){return new Date().toISOString().slice(0,10)}
+function loadData(){try{var saved=localStorage.getItem(storageKey);if(saved){var data=JSON.parse(saved);transactions=Array.isArray(data.transactions)?data.transactions:[];bills=Array.isArray(data.bills)?data.bills:[]}}catch(e){transactions=[];bills=[]}}
+function saveData(){localStorage.setItem(storageKey,JSON.stringify({transactions:transactions,bills:bills}))}
+function updateSummary(){var deposits=0,spending=0,balance=0;for(var i=0;i<transactions.length;i++){var amount=Number(transactions[i].amount||0);if(transactions[i].type==="Deposit"){deposits+=amount;balance+=amount}else{spending+=amount;balance-=amount}}var unpaid=0;for(var j=0;j<bills.length;j++){if(bills[j].status==="Unpaid"){unpaid+=Number(bills[j].amount||0)}}el("currentBalance").textContent=money(balance);el("totalDeposits").textContent=money(deposits);el("totalSpending").textContent=money(spending);el("unpaidBills").textContent=money(unpaid);el("currentBalance").className=balance>=0?"value positive":"value negative"}
+function showCheckbook(){el("checkbookSection").classList.remove("hidden");el("billsSection").classList.add("hidden");el("tabCheckbook").classList.add("active-tab");el("tabBills").classList.remove("active-tab")}
+function showBills(){el("checkbookSection").classList.add("hidden");el("billsSection").classList.remove("hidden");el("tabCheckbook").classList.remove("active-tab");el("tabBills").classList.add("active-tab")}
+function saveTransaction(){var date=el("transactionDate").value||today(),type=el("transactionType").value,amount=Number(el("transactionAmount").value),payee=el("transactionPayee").value.trim(),category=el("transactionCategory").value,notes=el("transactionNotes").value.trim(),editIndex=el("transactionEditIndex").value;if(!amount||amount<=0){alert("Enter a valid amount.");return}if(!payee){alert("Enter a payee or description.");return}var t={date:date,type:type,amount:amount,payee:payee,category:category,notes:notes,saved:new Date().toLocaleString()};if(editIndex===""){transactions.push(t)}else{transactions[Number(editIndex)]=t}saveData();clearTransaction(false);renderTransactions();updateSummary();el("transactionStatus").textContent="Transaction saved."}
+function clearTransaction(show){el("transactionTitle").textContent="Add Transaction";el("transactionEditIndex").value="";el("transactionDate").value=today();el("transactionType").value="Spending";el("transactionAmount").value="";el("transactionPayee").value="";el("transactionCategory").value="Other";el("transactionNotes").value="";if(show!==false)el("transactionStatus").textContent="Transaction form cleared."}
+function renderTransactions(){var q=el("transactionSearch").value.toLowerCase(),html="",sorted=transactions.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});for(var i=0;i<sorted.length;i++){var item=sorted[i],realIndex=transactions.indexOf(item),combined=[item.date,item.type,item.amount,item.payee,item.category,item.notes].join(" ").toLowerCase();if(combined.indexOf(q)===-1)continue;var pillClass=item.type==="Deposit"?"deposit":item.type==="Transfer"?"transfer":"withdrawal";html+="<div class='item'><span class='pill "+pillClass+"'>"+safe(item.type)+"</span><h3>"+safe(item.payee)+"</h3><p><strong>Date:</strong> "+safe(item.date)+"</p><p><strong>Amount:</strong> "+money(item.amount)+"</p><p><strong>Category:</strong> "+safe(item.category)+"</p><p><strong>Notes:</strong> "+safe(item.notes||"None")+"</p><button type='button' class='blue' onclick='editTransaction("+realIndex+")'>Edit</button><button type='button' class='red' onclick='deleteTransaction("+realIndex+")'>Delete</button></div>"}el("transactionsList").innerHTML=html||"<p>No transactions found.</p>"}
+window.editTransaction=function(index){var t=transactions[index];el("transactionTitle").textContent="Edit Transaction";el("transactionEditIndex").value=index;el("transactionDate").value=t.date||today();el("transactionType").value=t.type||"Spending";el("transactionAmount").value=t.amount||"";el("transactionPayee").value=t.payee||"";el("transactionCategory").value=t.category||"Other";el("transactionNotes").value=t.notes||"";window.scrollTo(0,0);el("transactionStatus").textContent="Editing transaction."}
+window.deleteTransaction=function(index){if(confirm("Delete this transaction?")){transactions.splice(index,1);saveData();renderTransactions();updateSummary();el("transactionStatus").textContent="Transaction deleted."}}
+function saveBill(){var name=el("billName").value.trim(),amount=Number(el("billAmount").value),dueDate=el("billDueDate").value,frequency=el("billFrequency").value,status=el("billStatus").value,autoPay=el("billAutoPay").value,notes=el("billNotes").value.trim(),editIndex=el("billEditIndex").value;if(!name){alert("Enter the bill name.");return}if(!amount||amount<=0){alert("Enter a valid bill amount.");return}if(!dueDate){alert("Enter the due date.");return}var b={name:name,amount:amount,dueDate:dueDate,frequency:frequency,status:status,autoPay:autoPay,notes:notes,saved:new Date().toLocaleString()};if(editIndex===""){bills.push(b)}else{bills[Number(editIndex)]=b}saveData();clearBill(false);renderBills();updateSummary();el("billStatusMessage").textContent="Bill saved."}
+function clearBill(show){el("billTitle").textContent="Add Bill";el("billEditIndex").value="";el("billName").value="";el("billAmount").value="";el("billDueDate").value=today();el("billFrequency").value="Monthly";el("billStatus").value="Unpaid";el("billAutoPay").value="No";el("billNotes").value="";if(show!==false)el("billStatusMessage").textContent="Bill form cleared."}
+function renderBills(){var q=el("billSearch").value.toLowerCase(),html="",sorted=bills.slice().sort(function(a,b){return String(a.dueDate).localeCompare(String(b.dueDate))});for(var i=0;i<sorted.length;i++){var bill=sorted[i],realIndex=bills.indexOf(bill),combined=[bill.name,bill.amount,bill.dueDate,bill.frequency,bill.status,bill.autoPay,bill.notes].join(" ").toLowerCase();if(combined.indexOf(q)===-1)continue;var pillClass=bill.status==="Paid"?"paid":"unpaid";html+="<div class='item'><span class='pill "+pillClass+"'>"+safe(bill.status)+"</span><h3>"+safe(bill.name)+"</h3><p><strong>Amount:</strong> "+money(bill.amount)+"</p><p><strong>Due Date:</strong> "+safe(bill.dueDate)+"</p><p><strong>Frequency:</strong> "+safe(bill.frequency)+"</p><p><strong>Auto Pay:</strong> "+safe(bill.autoPay)+"</p><p><strong>Notes:</strong> "+safe(bill.notes||"None")+"</p><button type='button' class='green' onclick='toggleBillPaid("+realIndex+")'>Mark Paid/Unpaid</button><button type='button' class='blue' onclick='editBill("+realIndex+")'>Edit</button><button type='button' class='red' onclick='deleteBill("+realIndex+")'>Delete</button></div>"}el("billsList").innerHTML=html||"<p>No bills found.</p>"}
+window.toggleBillPaid=function(index){bills[index].status=bills[index].status==="Paid"?"Unpaid":"Paid";saveData();renderBills();updateSummary()}
+window.editBill=function(index){var b=bills[index];el("billTitle").textContent="Edit Bill";el("billEditIndex").value=index;el("billName").value=b.name||"";el("billAmount").value=b.amount||"";el("billDueDate").value=b.dueDate||today();el("billFrequency").value=b.frequency||"Monthly";el("billStatus").value=b.status||"Unpaid";el("billAutoPay").value=b.autoPay||"No";el("billNotes").value=b.notes||"";window.scrollTo(0,0);el("billStatusMessage").textContent="Editing bill."}
+window.deleteBill=function(index){if(confirm("Delete this bill?")){bills.splice(index,1);saveData();renderBills();updateSummary();el("billStatusMessage").textContent="Bill deleted."}}
+function exportBackup(){var data=JSON.stringify({transactions:transactions,bills:bills},null,2),blob=new Blob([data],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="checkbook_bills_backup.json";document.body.appendChild(link);link.click();document.body.removeChild(link);setTimeout(function(){URL.revokeObjectURL(url)},1000)}
+function importBackup(e){var file=e.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(evt){try{var data=JSON.parse(evt.target.result);if(!data||!Array.isArray(data.transactions)||!Array.isArray(data.bills)){alert("Invalid backup file.");return}if(confirm("Importing will replace current saved data on this device. Continue?")){transactions=data.transactions;bills=data.bills;saveData();renderTransactions();renderBills();updateSummary();alert("Backup imported.")}}catch(err){alert("Could not import backup.")}};reader.readAsText(file)}
+el("tabCheckbook").addEventListener("click",showCheckbook);el("tabBills").addEventListener("click",showBills);el("saveTransactionBtn").addEventListener("click",saveTransaction);el("clearTransactionBtn").addEventListener("click",function(){clearTransaction(true)});el("transactionSearch").addEventListener("input",renderTransactions);el("saveBillBtn").addEventListener("click",saveBill);el("clearBillBtn").addEventListener("click",function(){clearBill(true)});el("billSearch").addEventListener("input",renderBills);el("exportBtn").addEventListener("click",exportBackup);el("importFile").addEventListener("change",importBackup);el("printBtn").addEventListener("click",function(){window.print()});
+if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("service-worker.js").catch(function(){})})}
+loadData();clearTransaction(false);clearBill(false);renderTransactions();renderBills();updateSummary();
+})();
+</script>
+</body>
+</html>

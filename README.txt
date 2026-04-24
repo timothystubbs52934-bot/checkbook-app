@@ -1,0 +1,1 @@
+Upload all files to GitHub Pages or Netlify, then open the link on your phone and choose Add to Home Screen. Use Export Backup often.
